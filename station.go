@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/unrolled/secure"
 	"go.icco.me/gutil/logging"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -16,6 +17,9 @@ import (
 
 // serverName is the otelhttp span/metric scope.
 const serverName = "numbers"
+
+// csp allows nothing because every route returns plain text or JSON.
+const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // Options configures the HTTP router. MetricsHandler is mounted at /metrics.
 type Options struct {
@@ -27,6 +31,7 @@ type Options struct {
 func Router(opts Options) http.Handler {
 	r := chi.NewRouter()
 	r.Use(logging.Middleware(opts.Logger.Desugar()))
+	r.Use(secure.New(secure.Options{ContentSecurityPolicy: csp}).Handler)
 	r.Use(routeTag)
 
 	r.Get("/", handleCharacter)
