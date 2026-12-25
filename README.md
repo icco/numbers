@@ -10,13 +10,24 @@ the current position within the UTC week.
 | Method | Path       | Description                                                          |
 |--------|------------|----------------------------------------------------------------------|
 | `GET`  | `/`        | Plain-text decimal codepoint of the current character.               |
-| `GET`  | `/json`    | JSON: `character`, `seconds_passed`, `seconds`, `length`, `lookup`.  |
+| `GET`  | `/json`    | JSON: `character`, `nanoseconds_passed`, `nanoseconds`, `length`, `lookup`. |
 | `GET`  | `/healthz` | Liveness probe.                                                      |
 | `GET`  | `/metrics` | OTel HTTP semconv metrics in Prometheus exposition format.           |
 
+A character lasts about 1.34 seconds, so poll `/json` and print only when `lookup` changes:
+
 ```ruby
+require 'json'
 require 'open-uri'
-loop { puts open('https://numbersstation.blue/') {|f| f.read.to_i.chr }; sleep 1 }
+
+$stdout.sync = true
+last = nil
+loop do
+  data = JSON.parse(URI.open('https://numbersstation.blue/json').read)
+  print data['character'].chr unless data['lookup'] == last
+  last = data['lookup']
+  sleep 0.5
+end
 ```
 
 ## Running
