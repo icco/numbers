@@ -32,4 +32,4 @@ release:
   mode: replace
   footer: |
     ---
-    **Full Changelog**: https://github.com/icco/numbers/compare/{{ .PreviousTag }}...{{ .Tag }}
+    {{ if .PreviousTag }}**Full Changelog**: https://github.com/icco/numbers/compare/{{ .PreviousTag }}...{{ .Tag }}{{ else }}**Full Changelog**: https://github.com/icco/numbers/commits/{{ .Tag }}{{ end }}
