@@ -10,7 +10,7 @@ the current position within the UTC week.
 | Method | Path       | Description                                                          |
 |--------|------------|----------------------------------------------------------------------|
 | `GET`  | `/`        | Plain-text decimal codepoint of the current character.               |
-| `GET`  | `/json`    | JSON: `character`, `seconds_passed`, `seconds`, `length`, `lookup`.  |
+| `GET`  | `/json`    | JSON: `character`, `nanoseconds_passed`, `nanoseconds`, `length`, `lookup`. |
 | `GET`  | `/healthz` | Liveness probe.                                                      |
 | `GET`  | `/metrics` | OTel HTTP semconv metrics in Prometheus exposition format.           |
 

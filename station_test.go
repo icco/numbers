@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -170,6 +171,29 @@ func TestLookupErrorBody(t *testing.T) {
 		}
 		if got, want := rec.Body.String(), "Internal Server Error\n"; got != want {
 			t.Errorf("%s body = %q, want %q", path, got, want)
+		}
+	}
+}
+
+// TestJSONUnits asserts /json names its nanosecond fields as nanoseconds.
+func TestJSONUnits(t *testing.T) {
+	rec := httptest.NewRecorder()
+	h := Router(Options{Logger: zap.NewNop().Sugar()})
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://numbers.example.com/json", nil))
+
+	var got map[string]int64
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body.String(), err)
+	}
+	if want := int64(7 * 24 * time.Hour); got["nanoseconds"] != want {
+		t.Errorf("nanoseconds = %d, want %d", got["nanoseconds"], want)
+	}
+	if _, ok := got["nanoseconds_passed"]; !ok {
+		t.Errorf("missing nanoseconds_passed in %v", got)
+	}
+	for _, old := range []string{"seconds", "seconds_passed"} {
+		if _, ok := got[old]; ok {
+			t.Errorf("unexpected key %q in %v", old, got)
 		}
 	}
 }

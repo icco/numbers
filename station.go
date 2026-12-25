@@ -109,11 +109,11 @@ func handleHealthz(w http.ResponseWriter, r *http.Request) {
 
 // Data holds a single character lookup result derived from the current time.
 type Data struct {
-	Character     rune  `json:"character"`
-	SecondsPassed int64 `json:"seconds_passed"`
-	Seconds       int64 `json:"seconds"`
-	Length        int64 `json:"length"`
-	Lookup        int64 `json:"lookup"`
+	Character         rune  `json:"character"`
+	NanosecondsPassed int64 `json:"nanoseconds_passed"`
+	Nanoseconds       int64 `json:"nanoseconds"`
+	Length            int64 `json:"length"`
+	Lookup            int64 `json:"lookup"`
 }
 
 // characterAt returns the byte of text that maps to the position of now
@@ -127,15 +127,15 @@ func characterAt(text string, now time.Time) (*Data, error) {
 
 	d := &Data{}
 	d.Length = int64(len(text))
-	d.Seconds = int64(time.Hour * 24 * 7)
+	d.Nanoseconds = int64(time.Hour * 24 * 7)
 	now = now.UTC()
-	d.SecondsPassed = ((int64(now.Nanosecond()) * int64(time.Nanosecond)) +
+	d.NanosecondsPassed = ((int64(now.Nanosecond()) * int64(time.Nanosecond)) +
 		(int64(now.Second()) * int64(time.Second)) +
 		(int64(now.Minute()) * int64(time.Minute)) +
 		(int64(now.Hour()) * int64(time.Hour)) +
 		(int64(now.Weekday()) * int64(time.Hour*24)))
 
-	d.Lookup = int64((float64(d.SecondsPassed) / float64(d.Seconds)) * float64(d.Length))
+	d.Lookup = int64((float64(d.NanosecondsPassed) / float64(d.Nanoseconds)) * float64(d.Length))
 	if d.Lookup >= d.Length {
 		d.Lookup = d.Length - 1
 	}
