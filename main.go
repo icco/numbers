@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -18,6 +17,8 @@ import (
 	"go.opentelemetry.io/otel"
 	otelprom "go.opentelemetry.io/otel/exporters/prometheus"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/resource"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap"
 )
 
@@ -59,12 +60,11 @@ func run() int {
 	}()
 
 	registry := prometheus.NewRegistry()
-	exporter, err := otelprom.New(otelprom.WithRegisterer(registry))
+	mp, err := newMeterProvider(registry)
 	if err != nil {
-		log.Errorw("otel prometheus exporter", zap.Error(err))
+		log.Errorw("meter provider", zap.Error(err))
 		return 1
 	}
-	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(exporter))
 	otel.SetMeterProvider(mp)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -95,22 +95,45 @@ func run() int {
 	defer stop()
 	ctx = logging.NewContext(ctx, log)
 
-	go func() {
-		log.Infow("http server starting", "addr", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Errorw("http server", zap.Error(err))
-			stop()
-		}
-	}()
-
-	<-ctx.Done()
-	log.Info("shutting down")
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Errorw("http shutdown", zap.Error(err))
+	if err := serve(ctx, srv, log); err != nil {
+		log.Errorw("http server", zap.Error(err))
 		return 1
 	}
 	return 0
+}
+
+// newMeterProvider returns a meter provider that exports to registry as the numbers service.
+func newMeterProvider(registry *prometheus.Registry) (*sdkmetric.MeterProvider, error) {
+	exporter, err := otelprom.New(otelprom.WithRegisterer(registry))
+	if err != nil {
+		return nil, fmt.Errorf("otel prometheus exporter: %w", err)
+	}
+	res, err := resource.Merge(resource.Default(), resource.NewSchemaless(semconv.ServiceName(serverName)))
+	if err != nil {
+		return nil, fmt.Errorf("metric resource: %w", err)
+	}
+	return sdkmetric.NewMeterProvider(sdkmetric.WithReader(exporter), sdkmetric.WithResource(res)), nil
+}
+
+// serve runs srv until ctx is done, returning the listen error if srv stops first.
+func serve(ctx context.Context, srv *http.Server, log *zap.SugaredLogger) error {
+	failed := make(chan error, 1)
+	go func() {
+		log.Infow("http server starting", "addr", srv.Addr)
+		failed <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-failed:
+		return fmt.Errorf("serve: %w", err)
+	case <-ctx.Done():
+	}
+	log.Info("shutting down")
+
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("http shutdown: %w", err)
+	}
+	return nil
 }
