@@ -119,10 +119,12 @@ func TestRunSignal(t *testing.T) {
 // waitHealthy blocks until url answers 200, failing the test with the last error on timeout.
 func waitHealthy(t *testing.T, url string) {
 	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
 	var last error
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	for ctx.Err() == nil {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
 			t.Fatalf("new request: %v", err)
 		}
