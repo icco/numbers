@@ -33,7 +33,5 @@ RUN adduser -S -u 1001 app
 USER app
 
 COPY --from=builder /numbers /app/numbers
-# book.txt is read at runtime via os.ReadFile("book.txt") (relative path).
-COPY book.txt /app/book.txt
 
 CMD ["/app/numbers"]
