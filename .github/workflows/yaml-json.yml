@@ -12,7 +12,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: reviewdog/action-yamllint@b2c5cf322ce44e2ef076279842f3feb41ae92a70 # v1.26.1
+      - uses: reviewdog/action-yamllint@884438037f62a3a1f821cb725a50a08e1e1af9b0 # v1.26.4
         with:
           github_token: ${{ secrets.github_token }}
           reporter: github-pr-check
@@ -52,8 +52,11 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: 'style: format YAML and JSON with yq'
-          # The default GITHUB_TOKEN cannot edit files under .github/workflows.
-          file_pattern: '*.yml *.yaml *.json :!.github/workflows/*'
+          # A literal '*.json' pathspec makes git add exit 128 in a repo that
+          # has no JSON at all, so stage everything and let the steps above
+          # decide what changed. The exclusion stays: the default GITHUB_TOKEN
+          # cannot edit files under .github/workflows.
+          file_pattern: '. :!.github/workflows/*'
           commit_author: GitHub Actions <actions@github.com>
           commit_user_name: github-actions[bot]
           commit_user_email: github-actions[bot]@users.noreply.github.com
