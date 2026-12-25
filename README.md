@@ -1,7 +1,5 @@
 # Numbers
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/icco/numbers)](https://goreportcard.com/report/github.com/icco/numbers)
-
 Tiny HTTP service that returns a single character from `book.txt`, indexed by
 the current position within the UTC week.
 

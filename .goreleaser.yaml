@@ -1,0 +1,35 @@
+# GoReleaser configuration.
+# https://goreleaser.com
+version: 2
+project_name: numbers
+builds:
+  - main: .
+    binary: numbers
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+changelog:
+  use: git
+  sort: asc
+  groups:
+    - title: Features
+      regexp: ^feat
+      order: 0
+    - title: Bug Fixes
+      regexp: ^fix
+      order: 1
+    - title: Other Changes
+      order: 999
+release:
+  github:
+    owner: icco
+    name: numbers
+  mode: replace
+  footer: |
+    ---
+    {{ if .PreviousTag }}**Full Changelog**: https://github.com/icco/numbers/compare/{{ .PreviousTag }}...{{ .Tag }}{{ else }}**Full Changelog**: https://github.com/icco/numbers/commits/{{ .Tag }}{{ end }}
